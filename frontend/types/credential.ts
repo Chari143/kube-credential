@@ -1,11 +1,19 @@
+import * as z from 'zod'
 export interface CredentialRequest {
   holderName: string;
   holderEmail: string;
   issuerName: string;
   credentialType: string;
   expiresAt?: Date;
-  metadata?: Record<string, any>;
 }
+
+export const credentialSchema = z.object({
+  holderName: z.string().min(1, { message: 'Holder name is required'}),
+  holderEmail: z.string().email({message:"Invalid email address"}),
+  issuerName: z.string().min(1, { message: "Issuer name is required"}),
+  credentialType: z.string().min(1, { message: "Credential type is required"}),
+  expiresAt: z.string().date({message:"Invalid date format"}).optional()
+})
 
 export interface CredentialResponse {
   success: boolean;
@@ -21,14 +29,16 @@ export interface CredentialResponse {
     expiresAt?: Date;
     status: string;
     workerId: string;
-    metadata?: Record<string, any>;
   };
 }
 
 export interface VerificationRequest {
   credentialId: string;
-  holderEmail?: string;
-  credentialType?: string;
+  holderName: string;
+  holderEmail: string;
+  issuerName: string;
+  credentialType: string;
+  expiresAt?: Date;
 }
 
 export interface VerificationResponse {

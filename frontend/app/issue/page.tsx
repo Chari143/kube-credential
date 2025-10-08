@@ -1,9 +1,10 @@
-
-
+'use client'
 import { useState } from 'react';
-import { credentialApi } from '../services/api';
-import type { CredentialRequest, CredentialResponse } from '../types/credential';
-import { Link } from 'react-router-dom';
+import { credentialApi } from '@/services/api';
+import { CredentialRequest, CredentialResponse,credentialSchema } from '@/types/credential';
+import Link from 'next/link';
+import * as z from 'zod';
+
 
 const IssuePage = () => {
   const [formData, setFormData] = useState<CredentialRequest>({
@@ -12,7 +13,6 @@ const IssuePage = () => {
     issuerName: '',
     credentialType: '',
     expiresAt: undefined,
-    metadata: {}
   });
 
   const [loading, setLoading] = useState(false);
@@ -27,25 +27,19 @@ const IssuePage = () => {
     }));
   };
 
-  const handleMetadataChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    try {
-      const metadata = e.target.value ? JSON.parse(e.target.value) : {};
-      setFormData(prev => ({
-        ...prev,
-        metadata
-      }));
-    } catch (err) {
-      // Invalid JSON, keep the previous metadata
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     setResult(null);
 
+    
     try {
+      const parsedCredentials = credentialSchema.safeParse(formD  ata);
+      if (!parsedCredentials.success) {
+        throw new Error('Invalid form data');
+      }
+      console.log(formData)
       const response = await credentialApi.issueCredential({
         ...formData,
         expiresAt: formData.expiresAt ? new Date(formData.expiresAt) : undefined
@@ -59,26 +53,31 @@ const IssuePage = () => {
         issuerName: '',
         credentialType: '',
         expiresAt: undefined,
-        metadata: {}
       });
     } catch (err: any) {
-      setError(err.message || 'Failed to issue credential');
+      if(err instanceof z.ZodError){
+        for (const e of err.issues){
+          console.log(e.message)
+          setError(e.message)
+        }
+      }else{
+        setError(err.message || 'Failed to issue credential');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="bg-white rounded-lg shadow-md p-8">
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="w-full max-w-4xl bg-white rounded-lg shadow-md p-8">
         <div className='flex justify-between items-center'>
 
         <h2 className="text-3xl font-bold text-gray-900 mb-8">Issue New Credential</h2>
-        <Link to="/" className='text-blue-500 hover:text-blue-700'>Go to Home Page-&gt;</Link>
+        <Link href="/" className='text-blue-500 hover:text-blue-700'>Go to Home Page-&gt;</Link>
         </div>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Holder Name */}
             <div>
               <label htmlFor="holderName" className="block text-sm font-medium text-gray-700 mb-2">
                 Holder Name *
@@ -94,8 +93,6 @@ const IssuePage = () => {
                 placeholder="Enter holder's full name"
               />
             </div>
-
-            {/* Holder Email */}
             <div>
               <label htmlFor="holderEmail" className="block text-sm font-medium text-gray-700 mb-2">
                 Holder Email *
@@ -111,8 +108,6 @@ const IssuePage = () => {
                 placeholder="Enter holder's email address"
               />
             </div>
-
-            {/* Issuer Name */}
             <div>
               <label htmlFor="issuerName" className="block text-sm font-medium text-gray-700 mb-2">
                 Issuer Name *
@@ -128,24 +123,38 @@ const IssuePage = () => {
                 placeholder="Enter issuer organization name"
               />
             </div>
+            <div>
+              <label htmlFor="credentialType" className="block text-sm font-medium text-gray-700 mb-2">
+                Credential Type *
+              </label>
+              <input
+                type="text"
+                id="credentialType"
+                name="credentialType"
+                value={formData.credentialType}
+                onChange={handleInputChange}
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter credential type"
+              />
+            </div>
 
             {/* Expiration Date */}
-            <div className="md:col-span-2">
+            <div>
               <label htmlFor="expiresAt" className="block text-sm font-medium text-gray-700 mb-2">
                 Expiration Date (Optional)
               </label>
               <input
-                type="datetime-local"
+                type="date"
                 id="expiresAt"
                 name="expiresAt"
-                value={formData.expiresAt ? new Date(formData.expiresAt).toISOString().slice(0, 16) : ''}
+                value={formData.expiresAt ? new Date(formData.expiresAt).toISOString().split('T')[0] : ''}
                 onChange={handleInputChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
           </div>
 
-          {/* Submit Button */}
           <div className="flex justify-end">
             <button
               type="submit"

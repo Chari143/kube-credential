@@ -1,31 +1,23 @@
-export interface CredentialRequest {
-  holderName: string;
-  holderEmail: string;
-  expiresAt?: Date;
-}
+import { z } from 'zod';
+
+export const credentialSchema = z.object({
+  holderName: z.string().min(1, 'Holder name is required'),
+  holderEmail: z.string().email('Invalid email address'),
+  issuerName: z.string().min(1, 'Issuer name is required'),
+  expiresAt: z.date().optional(),
+});
+
+export type CredentialRequest = z.infer<typeof credentialSchema>;
 
 export interface CredentialResponse {
   success: boolean;
   message: string;
-  credential?: {
-    id: string;
+  data?: {
     credentialId: string;
     holderName: string;
-    holderEmail: string;
     issuedAt: Date;
-    expiresAt?: Date;
     status: string;
+    expiresAt?: Date | null;
     workerId: string;
   };
-  workerId?: string;
-}
-
-export interface CredentialData {
-  credentialId: string;
-  holderName: string;
-  holderEmail: string;
-  issuedAt: Date;
-  expiresAt?: Date;
-  status: string;
-  workerId: string;
 }

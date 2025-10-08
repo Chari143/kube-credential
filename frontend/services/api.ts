@@ -1,8 +1,8 @@
 import axios from 'axios';
 import type { CredentialRequest, CredentialResponse, VerificationRequest, VerificationResponse } from '../types/credential';
 
-const ISSUANCE_API_URL = import.meta.env.VITE_ISSUANCE_API_URL || 'http://localhost:3001';
-const VERIFICATION_API_URL = import.meta.env.VITE_VERIFICATION_API_URL || 'http://localhost:3002';
+const ISSUANCE_API_URL = process.env.ISSUANCE_URL || 'http://localhost:3001';
+const VERIFICATION_API_URL = process.env.VERIFICATION_URL || 'http://localhost:3002';
 
 // Create axios instances
 const issuanceApiClient = axios.create({

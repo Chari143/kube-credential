@@ -1,13 +1,17 @@
+'use client'
 import { useState } from 'react';
-import { verificationApi } from '../services/api';
-import type { VerificationRequest, VerificationResponse } from '../types/credential';
-import { Link } from 'react-router-dom';
+import { verificationApi } from '@/services/api';
+import type { VerificationRequest, VerificationResponse } from '@/types/credential';
+import Link from 'next/link';
 
 const VerifyPage = () => {
   const [formData, setFormData] = useState<VerificationRequest>({
     credentialId: '',
+    holderName: '',
     holderEmail: '',
-    credentialType: ''
+    issuerName: '',
+    credentialType: '',
+    expiresAt: undefined,
   });
 
   const [loading, setLoading] = useState(false);
@@ -41,25 +45,27 @@ const VerifyPage = () => {
   const resetForm = () => {
     setFormData({
       credentialId: '',
+      holderName: '',
       holderEmail: '',
-      credentialType: ''
+      issuerName: '',
+      credentialType: '',
+      expiresAt: undefined,
     });
     setResult(null);
     setError(null);
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="bg-white rounded-lg shadow-md p-8">
+    <div className="mx-auto min-h-screen flex justify-center items-center">
+      <div className="w-full max-w-4xl bg-white rounded-lg shadow-md p-8">
         <div className='flex justify-between items-center'>
         <h2 className="text-3xl font-bold text-gray-900 mb-8">Verify Credential</h2>
-        <Link to="/" className='text-blue-500 hover:text-blue-700'>Go to Home Page-&gt;</Link>
+        <Link href="/" className='text-blue-500 hover:text-blue-700'>Go to Home Page-&gt;</Link>
         </div>
         
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Credential ID */}
-            <div className="md:col-span-2">
+          <div>
               <label htmlFor="credentialId" className="block text-sm font-medium text-gray-700 mb-2">
                 Credential ID *
               </label>
@@ -72,6 +78,81 @@ const VerifyPage = () => {
                 required
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="Enter the credential ID to verify"
+              />
+            </div>
+            <div>
+              <label htmlFor="holderName" className="block text-sm font-medium text-gray-700 mb-2">
+                Holder Name *
+              </label>
+              <input
+                type="text"
+                id="holderName"
+                name="holderName"
+                value={formData.holderName}
+                onChange={handleInputChange}
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter holder's full name"
+              />
+            </div>
+            <div>
+              <label htmlFor="holderEmail" className="block text-sm font-medium text-gray-700 mb-2">
+                Holder Email *
+              </label>
+              <input
+                type="email"
+                id="holderEmail"
+                name="holderEmail"
+                value={formData.holderEmail}
+                onChange={handleInputChange}
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter holder's email address"
+              />
+            </div>
+            <div>
+              <label htmlFor="issuerName" className="block text-sm font-medium text-gray-700 mb-2">
+                Issuer Name *
+              </label>
+              <input
+                type="text"
+                id="issuerName"
+                name="issuerName"
+                value={formData.issuerName}
+                onChange={handleInputChange}
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter issuer organization name"
+              />
+            </div>
+            <div>
+              <label htmlFor="credentialType" className="block text-sm font-medium text-gray-700 mb-2">
+                Credential Type *
+              </label>
+              <input
+                type="text"
+                id="credentialType"
+                name="credentialType"
+                value={formData.credentialType}
+                onChange={handleInputChange}
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter credential type"
+              />
+            </div>
+
+            {/* Expiration Date */}
+            <div>
+              <label htmlFor="expiresAt" className="block text-sm font-medium text-gray-700 mb-2">
+                Expiration Date (Optional)
+              </label>
+              <input
+                type="date"
+                id="expiresAt"
+                name="expiresAt"
+                value={formData.expiresAt ? new Date(formData.expiresAt).toISOString().split('T')[0] : ''}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
