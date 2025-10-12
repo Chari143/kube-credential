@@ -7,7 +7,21 @@ import verifyCredential from './controllers/verificationController';
 const app = express();
 const port = process.env.PORT || 3010;
 
-app.use(cors());
+// Configure CORS to allow requests from your frontend
+const allowedOrigins = [
+  'http://localhost:3000', // Local development
+  /https:\/\/.*\.amplifyapp\.com$/, // AWS Amplify domains (regex)
+  process.env.FRONTEND_URL
+].filter(Boolean) as (string | RegExp)[];
+
+const corsOptions = {
+  origin: allowedOrigins,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+};
+
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // Health check endpoint
