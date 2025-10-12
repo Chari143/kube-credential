@@ -10,15 +10,15 @@ const port = process.env.PORT || 3010;
 app.use(cors());
 app.use(express.json());
 
-// // Health check endpoint
-// app.get('/health', (req, res) => {
-//   res.status(200).json({ 
-//     status: 'healthy', 
-//     service: 'credential-verification',
-//     workerId: process.env.WORKER_ID || `worker-${process.pid}`,
-//     timestamp: new Date().toISOString()
-//   });
-// });
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({ 
+    status: 'healthy', 
+    service: 'credential-verification',
+    workerId: process.env.WORKER_ID || `worker-${process.pid}`,
+    timestamp: new Date().toISOString()
+  });
+});
 
 app.post('/api/credential/verify',verifyCredential);
 
