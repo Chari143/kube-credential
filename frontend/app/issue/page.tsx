@@ -1,10 +1,8 @@
 'use client'
 import { useState } from 'react';
 import { issueCredential } from '@/services/api';
-import { CredentialRequest, CredentialResponse,credentialSchema } from '@/types/credential';
+import { CredentialResponse,credentialSchema } from '@/types/credential';
 import Link from 'next/link';
-import * as z from 'zod';
-
 const IssuePage = () => {
   const [formData, setFormData] = useState({
     holderName: '',
@@ -88,7 +86,7 @@ const IssuePage = () => {
           expiresAt: '',
         });
       }
-    } catch (err: any) {
+    } catch (err) {
       console.log('Error issuing credential:', err);
       setError('Failed to issue credential. Please try again.');
     } finally {

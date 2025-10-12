@@ -8,8 +8,8 @@ WORKDIR /app
 COPY package*.json ./
 COPY tsconfig.json ./
 
-# Install dependencies
-RUN npm ci --only=production
+# Install all dependencies (including dev) for build
+RUN npm ci
 
 # Copy source code
 COPY src/ ./src/
@@ -20,6 +20,12 @@ RUN npx prisma generate
 
 # Build the application
 RUN npm run build
+
+# Remove dev dependencies to slim image
+RUN npm prune --production
+
+# Install curl for healthcheck
+RUN apk add --no-cache curl
 
 # Expose port
 EXPOSE 3001

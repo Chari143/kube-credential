@@ -31,20 +31,11 @@ const VerifyPage = () => {
     try {
       const response = await verifyCredential(formData);
       setResult(response);
-    } catch (err: any) {
-      setError(err.message || 'Failed to verify credential');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to verify credential');
     } finally {
       setLoading(false);
     }
-  };
-
-  const resetForm = () => {
-    setFormData({
-      holderEmail: '',
-      credentialType: '',
-    });
-    setResult(null);
-    setError(null);
   };
 
   return (
