@@ -16,9 +16,8 @@ const errorHandler = (err: Error, req: Request, res: Response, next: NextFunctio
       message: err.message,
     });
   }
-
-  console.error(err.stack);
-  res.status(500).json({
+  
+  return res.status(500).json({
     success: false,
     message: 'Something went wrong',
   });

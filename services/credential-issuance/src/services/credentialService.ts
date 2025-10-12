@@ -1,36 +1,63 @@
 import prisma from '../config/database';
-import { CredentialRequest } from '../types/credential';
+export type CredentialType = | "BachelorDegree" | "MasterDegree" | "PhD" | "Diploma"|"SecondaryDegree"
 
-const issueCredential = async (data: CredentialRequest, workerId: string) => {
-  const { holderName, holderEmail, issuerName, expiresAt } = data;
+export interface CredentialData {
+  holderName: string;
+  holderEmail: string;
+  issuerName: string;
+  credentialType: CredentialType;
+  expiresAt?: Date;
+}
 
-  // Check if a similar credential already exists
+const issueCredential = async (credentialData: CredentialData, workerId: string) => {
+  // Check if credential already exists for this holder
   const existingCredential = await prisma.credential.findFirst({
     where: {
-      holderName,
-      holderEmail,
-      issuerName,
+      holderEmail: credentialData.holderEmail,
+      credentialType:credentialData.credentialType
     },
   });
 
   if (existingCredential) {
-    throw new Error('Credential already issued');
+    return {
+      success: false,
+      isAlreadyExist:true,
+      message: 'Credential already issued for this holder'
+    };
   }
 
-  // Create the new credential
+  // Create new credential
+  const createData: any = {
+    holderName: credentialData.holderName,
+    holderEmail: credentialData.holderEmail,
+    issuerName: credentialData.issuerName,
+    credentialType: credentialData.credentialType,
+    workerId,
+  };
+
+  // Set expiry date - use provided date or default to 1 year from today
+  if (credentialData.expiresAt) {
+    createData.expiresAt = new Date(credentialData.expiresAt);
+  } else {
+    // Default to 1 year from today
+    const oneYearFromNow = new Date();
+    oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
+    createData.expiresAt = oneYearFromNow;
+  }
+
   const newCredential = await prisma.credential.create({
-    data: {
-      holderName,
-      holderEmail,
-      issuerName,
-      expiresAt,
-      issuedAt: new Date(),
-      status: 'issued',
-      workerId,
-    },
+    data: createData,
   });
 
-  return newCredential;
+  return {
+    success:true,
+    isAlreadyExist:false,
+    message: `credential issued by ${workerId}`,
+    data:{
+      holderEmail:newCredential.holderEmail,
+      credentialType:newCredential.credentialType
+    }
+  };
 };
 
 export default { issueCredential };

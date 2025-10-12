@@ -1,29 +1,34 @@
 'use client'
 import { useState } from 'react';
-import { credentialApi } from '@/services/api';
+import { issueCredential } from '@/services/api';
 import { CredentialRequest, CredentialResponse,credentialSchema } from '@/types/credential';
 import Link from 'next/link';
 import * as z from 'zod';
 
-
 const IssuePage = () => {
-  const [formData, setFormData] = useState<CredentialRequest>({
+  const [formData, setFormData] = useState({
     holderName: '',
     holderEmail: '',
     issuerName: '',
     credentialType: '',
-    expiresAt: undefined,
+    expiresAt: ''
   });
 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CredentialResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+
     const { name, value } = e.target;
+    setFieldErrors(prev=>({
+      ...prev,
+      [name]:''
+    }))
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: name === 'expiresAt' ? value : value
     }));
   };
 
@@ -32,37 +37,60 @@ const IssuePage = () => {
     setLoading(true);
     setError(null);
     setResult(null);
+    setFieldErrors({});
 
-    
     try {
-      const parsedCredentials = credentialSchema.safeParse(formD  ata);
-      if (!parsedCredentials.success) {
-        throw new Error('Invalid form data');
-      }
-      console.log(formData)
-      const response = await credentialApi.issueCredential({
-        ...formData,
-        expiresAt: formData.expiresAt ? new Date(formData.expiresAt) : undefined
-      });
-      setResult(response);
+      // Convert form data for validation and set default expiry date
+      const defaultExpiryDate = new Date();
+      defaultExpiryDate.setFullYear(defaultExpiryDate.getFullYear() + 1); // 1 year from today
       
-      // Reset form on success
-      setFormData({
-        holderName: '',
-        holderEmail: '',
-        issuerName: '',
-        credentialType: '',
-        expiresAt: undefined,
-      });
-    } catch (err: any) {
-      if(err instanceof z.ZodError){
-        for (const e of err.issues){
-          console.log(e.message)
-          setError(e.message)
-        }
-      }else{
-        setError(err.message || 'Failed to issue credential');
+      const dataToValidate = {
+        ...formData,
+        expiresAt: formData.expiresAt ? new Date(formData.expiresAt) : defaultExpiryDate
+      };
+
+      // Validate form data
+      const parsedCredentials = credentialSchema.safeParse(dataToValidate);
+      if (!parsedCredentials.success) {
+        // Handle validation errors with specific field messages
+        const errors: Record<string, string> = {};
+        parsedCredentials.error.issues.forEach((issue) => {
+          const fieldName = issue.path[0] as string;
+          errors[fieldName] = issue.message;
+        });
+        setFieldErrors(errors);
+        // setError('Please fix the validation errors below');
+        return;
       }
+
+      console.log('Submitting form data:', formData);
+      
+      // Convert Date object to ISO string for API call
+      const apiData = {
+        ...parsedCredentials.data,
+        expiresAt: parsedCredentials.data.expiresAt?.toISOString()
+      };
+      
+      const response = await issueCredential(apiData);
+      
+      console.log('API Response:', response);
+      if(!response.success){
+        setError(response.message)
+      }
+      setResult(response);
+      if(response.success && !response.isAlreadyExist){
+        // Reset form on success
+        setFormData({
+          holderName: '',
+          holderEmail: '',
+          issuerName: '',
+          credentialType: '',
+          expiresAt: '',
+        });
+      }
+    } catch (err: any) {
+      console.log('Error issuing credential:', err);
+      setError('Failed to issue credential. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -71,10 +99,22 @@ const IssuePage = () => {
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-4xl bg-white rounded-lg shadow-md p-8">
-        <div className='flex justify-between items-center'>
-
-        <h2 className="text-3xl font-bold text-gray-900 mb-8">Issue New Credential</h2>
-        <Link href="/" className='text-blue-500 hover:text-blue-700'>Go to Home Page-&gt;</Link>
+        <div className='flex justify-between items-center mb-8'>
+          <h2 className="text-3xl font-bold text-gray-900">Issue New Credential</h2>
+          <div className="flex gap-3">
+            <Link 
+              href="/verify" 
+              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
+            >
+              Verify Credential →
+            </Link>
+            <Link 
+              href="/" 
+              className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
+            >
+              Home Page →
+            </Link>
+          </div>
         </div>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
@@ -89,9 +129,16 @@ const IssuePage = () => {
                 value={formData.holderName}
                 onChange={handleInputChange}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:border-transparent ${
+                  fieldErrors.holderName 
+                    ? 'border-red-300 focus:ring-red-500' 
+                    : 'border-gray-300 focus:ring-blue-500'
+                }`}
                 placeholder="Enter holder's full name"
               />
+              {fieldErrors.holderName && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.holderName}</p>
+              )}
             </div>
             <div>
               <label htmlFor="holderEmail" className="block text-sm font-medium text-gray-700 mb-2">
@@ -104,9 +151,16 @@ const IssuePage = () => {
                 value={formData.holderEmail}
                 onChange={handleInputChange}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:border-transparent ${
+                  fieldErrors.holderEmail 
+                    ? 'border-red-300 focus:ring-red-500' 
+                    : 'border-gray-300 focus:ring-blue-500'
+                }`}
                 placeholder="Enter holder's email address"
               />
+              {fieldErrors.holderEmail && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.holderEmail}</p>
+              )}
             </div>
             <div>
               <label htmlFor="issuerName" className="block text-sm font-medium text-gray-700 mb-2">
@@ -119,39 +173,67 @@ const IssuePage = () => {
                 value={formData.issuerName}
                 onChange={handleInputChange}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:border-transparent ${
+                  fieldErrors.issuerName 
+                    ? 'border-red-300 focus:ring-red-500' 
+                    : 'border-gray-300 focus:ring-blue-500'
+                }`}
                 placeholder="Enter issuer organization name"
               />
+              {fieldErrors.issuerName && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.issuerName}</p>
+              )}
             </div>
             <div>
               <label htmlFor="credentialType" className="block text-sm font-medium text-gray-700 mb-2">
                 Credential Type *
               </label>
-              <input
-                type="text"
+              <select
                 id="credentialType"
                 name="credentialType"
                 value={formData.credentialType}
                 onChange={handleInputChange}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Enter credential type"
-              />
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:border-transparent ${
+                  fieldErrors.credentialType 
+                    ? 'border-red-300 focus:ring-red-500' 
+                    : 'border-gray-300 focus:ring-blue-500'
+                }`}
+              >
+                <option value="">Select credential type</option>
+                <option value="BachelorDegree">Bachelor Degree</option>
+                <option value="MasterDegree">Master Degree</option>
+                <option value="PhD">PhD</option>
+                <option value="Diploma">Diploma</option>
+                <option value="SecondaryDegree">Secondary Degree</option>
+              </select>
+              {fieldErrors.credentialType && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.credentialType}</p>
+              )}
             </div>
 
             {/* Expiration Date */}
             <div>
               <label htmlFor="expiresAt" className="block text-sm font-medium text-gray-700 mb-2">
-                Expiration Date (Optional)
+                Expiry Date (Optional)
               </label>
               <input
                 type="date"
                 id="expiresAt"
                 name="expiresAt"
-                value={formData.expiresAt ? new Date(formData.expiresAt).toISOString().split('T')[0] : ''}
+                value={formData.expiresAt}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:border-transparent ${
+                  fieldErrors.expiresAt 
+                    ? 'border-red-300 focus:ring-red-500' 
+                    : 'border-gray-300 focus:ring-blue-500'
+                }`}
+                placeholder="Leave empty for 1 year from today"
               />
+              {fieldErrors.expiresAt && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.expiresAt}</p>
+              )}
+              <p className="mt-1 text-sm text-gray-500">If not specified, credential will expire 1 year from today</p>
             </div>
           </div>
 
@@ -187,22 +269,7 @@ const IssuePage = () => {
               <div className="ml-3">
                 <h3 className="text-sm font-medium text-green-800">Success!</h3>
                 <div className="mt-2 text-sm text-green-700">
-                  <p>Credential issued successfully!</p>
-                  {result.data && (
-                    <div className="mt-4 bg-white p-4 rounded border">
-                      <h4 className="font-medium text-gray-900 mb-2">Credential Details:</h4>
-                      <div className="space-y-1 text-sm">
-                        <p><strong>ID:</strong> {result.data.credentialId}</p>
-                        <p><strong>Holder:</strong> {result.data.holderName}</p>
-                        <p><strong>Type:</strong> {result.data.credentialType}</p>
-                        <p><strong>Issued:</strong> {new Date(result.data.issuedAt).toLocaleString()}</p>
-                        <p><strong>Status:</strong> {result.data.status}</p>
-                        {result.data.expiresAt && (
-                          <p><strong>Expires:</strong> {new Date(result.data.expiresAt).toLocaleString()}</p>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                  <p>{`Credential issued successfully! ID: ${result.data?.holderEmail} and Credential Type: ${result.data?.credentialType}`}</p>
                 </div>
               </div>
             </div>

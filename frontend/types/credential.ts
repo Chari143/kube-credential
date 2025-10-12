@@ -3,68 +3,50 @@ export interface CredentialRequest {
   holderName: string;
   holderEmail: string;
   issuerName: string;
-  credentialType: string;
-  expiresAt?: Date;
+  credentialType: CredentialType;
+  expiresAt?: string;
 }
-
+export type CredentialType = ''| "BachelorDegree" | "MasterDegree" | "PhD" | "SecondaryDegree"  | "Diploma"
 export const credentialSchema = z.object({
   holderName: z.string().min(1, { message: 'Holder name is required'}),
   holderEmail: z.string().email({message:"Invalid email address"}),
   issuerName: z.string().min(1, { message: "Issuer name is required"}),
-  credentialType: z.string().min(1, { message: "Credential type is required"}),
-  expiresAt: z.string().date({message:"Invalid date format"}).optional()
+  credentialType: z.enum([
+    "BachelorDegree",
+    "MasterDegree",
+    "PhD",
+    "SecondaryDegree",
+    "Diploma"
+  ]),
+  expiresAt: z.date().optional()
 })
 
 export interface CredentialResponse {
   success: boolean;
   message: string;
+  isAlreadyExist?:boolean;
   data?: {
-    id: string;
-    credentialId: string;
-    holderName: string;
     holderEmail: string;
-    issuerName: string;
-    credentialType: string;
-    issuedAt: Date;
-    expiresAt?: Date;
-    status: string;
-    workerId: string;
+    credentialType: CredentialType;
   };
 }
 
 export interface VerificationRequest {
-  credentialId: string;
-  holderName: string;
   holderEmail: string;
-  issuerName: string;
-  credentialType: string;
-  expiresAt?: Date;
+  credentialType: CredentialType;
 }
 
 export interface VerificationResponse {
   success: boolean;
   message: string;
   data?: {
-    isValid: boolean;
-    credential?: {
-      id: string;
-      credentialId: string;
-      holderName: string;
-      holderEmail: string;
-      issuerName: string;
-      credentialType: string;
-      issuedAt: Date;
-      expiresAt?: Date;
-      status: string;
-    };
-    verificationLog?: {
-      id: string;
-      credentialId: string;
-      verifiedAt: Date;
-      verifiedBy: string;
-      isValid: boolean;
-      reason?: string;
-    };
+    credentialId:string;
+    holderEmail: string;
+    credentialType: CredentialType;
+    issuedAt: string;
+    expiresAt?: string;
+    workerId: string;
+    verifiedAt: string;
   };
 }
 

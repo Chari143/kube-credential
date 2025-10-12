@@ -7,52 +7,32 @@ datasource db {
   url      = env("MONGODB_URL")
 }
 
+enum credentialProps{
+  BachelorDegree
+  MasterDegree
+  PhD
+  SecondaryDegree
+  Diploma
+}
+
+enum statusProps{
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
 model Credential {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  credentialId String  @unique
-  holderName  String
-  holderEmail String
-  worker    Worker    @relation(fields:[workerId],references:[id])
-  workerId  String  @db.ObjectId
-  issuedAt    DateTime @default(now())
-  expiresAt   DateTime?
-  status     Status   @relation(fields:[statusId],references:[id])
-  statusId    String  @db.ObjectId
-  verification  VerificationLog[]
-}
-model Worker {
-  id    String @id @default(auto()) @map("_id") @db.ObjectId
-  worker  String
-  permission Permission @default(BOTH)
-  credentials Credential[]
-  verifications VerificationLog[]
-}
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  credentialId    String   @unique @default(uuid())
+  holderName      String
+  holderEmail     String
+  issuerName      String
+  credentialType  credentialProps   @default(BachelorDegree)
+  issuedAt        DateTime @default(now())
+  expiresAt       DateTime?
+  status          statusProps   @default(ACTIVE) // ACTIVE, EXPIRED, REVOKED
+  workerId        String   // worker that issued the credential
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-enum Permission{
-  ISSUE
-  VERIFY
-  BOTH
-}
-
-enum status{
-  active
-  unverified
-  expired
-}
-
-model Status{
-  id    String    @id @default(auto()) @map("_id") @db.ObjectId
-  status status   @default(unverified)
-  credentials Credential[]
-}
-
-model VerificationLog {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  credential Credential   @relation(fields:[credentialId],references:[id])
-  credentialId String @db.ObjectId
-  verifiedAt  DateTime @default(now())
-  verifiedBy  Worker  @relation(fields:[workerId],references:[id])
-  workerId    String  @db.ObjectId
-  isValid     Boolean
-  reason      String?  // reason for rejecting
+  @@unique([holderEmail,credentialType,issuerName])
 }

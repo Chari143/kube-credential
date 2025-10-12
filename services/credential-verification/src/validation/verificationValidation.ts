@@ -2,6 +2,13 @@ import { z } from 'zod';
 
 export const verificationValidationSchema = z.object({
   body: z.object({
-    credentialId: z.string().min(1, 'Credential ID is required'),
+    holderEmail: z.string().email().optional(),
+    credentialType: z.enum([
+      "BachelorDegree",
+      "MasterDegree",
+      "PhD",
+      "Diploma",
+      "SecondaryDegree"
+    ]),
   }),
 });
