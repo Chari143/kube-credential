@@ -1,14 +1,19 @@
+# docker-compose.yml (NEW CONFIGURATION WITH UNIQUE PORTS)
+version: '3.8'
+
 services:
   # Frontend Next.js Application
   frontend:
     build: ./frontend
     container_name: kube-credential-frontend
     ports:
-      - "3000:3000"
+      - "3010:8001"  # Expose on host 3010, Next.js will run on 8001 inside
     environment:
       - NODE_ENV=production
-      - ISSUANCE_API_URL=http://localhost:3001/api/credential/issue
-      - VERIFICATION_API_URL=http://localhost:3012/api/credential/verify
+      - PORT=8001    # Tell Next.js to start on this unique internal port
+      # --- FIX 1: Use service names and their INTERNAL ports for API URLs ---
+      - ISSUANCE_API_URL=http://issuance-service:8002/api/credential/issue
+      - VERIFICATION_API_URL=http://verification-service:8003/api/credential/verify
     restart: always
     depends_on:
       - issuance-service
@@ -19,18 +24,20 @@ services:
     build: ./services/credential-issuance
     container_name: kube-credential-issue-service
     ports:
-      - "3001:3001"
+      - "3011:8002"  # Expose on host 3011, app runs on 8002 inside
     environment:
       - MONGODB_URL=${MONGODB_URL}
-      - PORT=3001
+      # --- FIX 2: Use a unique internal port ---
+      - PORT=8002
     restart: always
-
+  
   verification-service:
     build: ./services/credential-verification
     container_name: kube-credential-verify-service
     ports:
-      - "3012:3010"
+      - "3012:8003"  # Expose on host 3012, app runs on 8003 inside
     environment:
       - MONGODB_URL=${MONGODB_URL}
-      - PORT=3010
+      # --- FIX 2: Use a unique internal port ---
+      - PORT=8003
     restart: always

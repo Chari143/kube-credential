@@ -5,7 +5,7 @@ import verifyCredential from './controllers/verificationController';
 
 
 const app = express();
-const port = process.env.PORT || 3002;
+const port = process.env.PORT || 3012;
 
 app.use(cors());
 app.use(express.json());

@@ -20,9 +20,9 @@ RUN npm prune --production
 
 RUN apk add --no-cache curl
 
-EXPOSE 3010
+EXPOSE 3012
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:3010/health || exit 1
+  CMD curl -f http://localhost:3012/health || exit 1
 
 CMD ["npm", "start"]

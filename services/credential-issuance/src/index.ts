@@ -4,7 +4,7 @@ import errorHandler from './middleware/errorHandler';
 import issueCredential from './controllers/credentialController';
 
 const app = express();
-const port = process.env.PORT || 3001;
+const port = process.env.PORT || 3011;
 
 
 app.use(cors());
