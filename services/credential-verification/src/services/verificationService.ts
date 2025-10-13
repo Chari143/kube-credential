@@ -5,7 +5,6 @@ const verifyCredential = async (verificationData: any, workerId: string) => {
     const { holderEmail,credentialType } = verificationData;
     console.log(holderEmail);
     console.log(credentialType)
-    // Find credential
     const credential = await prisma.credential.findFirst({
       where: {
         holderEmail: holderEmail,
@@ -29,7 +28,6 @@ const verifyCredential = async (verificationData: any, workerId: string) => {
         reason: 'Credential not found',
       };
     }
-    // Check if expired
     const now = new Date();
     const isExpired = credential.expiresAt && credential.expiresAt < now;
     const isActive = credential.status === 'ACTIVE';

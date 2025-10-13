@@ -50,20 +50,20 @@ const IssuePage = () => {
       // Validate form data
       const parsedCredentials = credentialSchema.safeParse(dataToValidate);
       if (!parsedCredentials.success) {
-        // Handle validation errors with specific field messages
+
         const errors: Record<string, string> = {};
         parsedCredentials.error.issues.forEach((issue) => {
           const fieldName = issue.path[0] as string;
           errors[fieldName] = issue.message;
         });
         setFieldErrors(errors);
-        // setError('Please fix the validation errors below');
+
         return;
       }
 
       console.log('Submitting form data:', formData);
       
-      // Convert Date object to ISO string for API call
+
       const apiData = {
         ...parsedCredentials.data,
         expiresAt: parsedCredentials.data.expiresAt?.toISOString()
@@ -77,7 +77,7 @@ const IssuePage = () => {
       }
       setResult(response);
       if(response.success && !response.isAlreadyExist){
-        // Reset form on success
+
         setFormData({
           holderName: '',
           holderEmail: '',
@@ -210,7 +210,7 @@ const IssuePage = () => {
               )}
             </div>
 
-            {/* Expiration Date */}
+
             <div>
               <label htmlFor="expiresAt" className="block text-sm font-medium text-gray-700 mb-2">
                 Expiry Date (Optional)
@@ -246,7 +246,6 @@ const IssuePage = () => {
           </div>
         </form>
 
-        {/* Error Display */}
         {error && (
           <div className="mt-6 bg-red-50 border border-red-200 rounded-md p-4">
             <div className="flex">
@@ -260,7 +259,6 @@ const IssuePage = () => {
           </div>
         )}
 
-        {/* Success Display */}
         {result && result.success && (
           <div className="mt-6 bg-green-50 border border-green-200 rounded-md p-4">
             <div className="flex">

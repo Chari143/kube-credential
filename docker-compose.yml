@@ -1,19 +1,35 @@
 services:
+  # Frontend Next.js Application
+  frontend:
+    build: ./frontend
+    container_name: kube-credential-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - ISSUANCE_API_URL=http://localhost:3001/api/credential/issue
+      - VERIFICATION_API_URL=http://localhost:3012/api/credential/verify
+    restart: always
+    depends_on:
+      - issuance-service
+      - verification-service
+
+  # Backend Services
   issuance-service:
-    build: ./services/credential-issuance # Path to the folder with the Dockerfile for the issuance service
+    build: ./services/credential-issuance
     container_name: kube-credential-issue-service
     ports:
-      - "3010:3001"
+      - "3001:3001"
     environment:
       - MONGODB_URL=${MONGODB_URL}
       - PORT=3001
     restart: always
 
   verification-service:
-    build: ./services/credential-verification # Path to the folder with the Dockerfile for the verification service
+    build: ./services/credential-verification
     container_name: kube-credential-verify-service
     ports:
-      - "3011:3010"
+      - "3012:3010"
     environment:
       - MONGODB_URL=${MONGODB_URL}
       - PORT=3010

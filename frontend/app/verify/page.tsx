@@ -109,7 +109,6 @@ const VerifyPage = () => {
           </div>
         </form>
 
-        {/* Error Display */}
         {error && (
           <div className="mt-6 bg-red-50 border border-red-200 rounded-md p-4">
             <div className="flex">
@@ -123,7 +122,6 @@ const VerifyPage = () => {
           </div>
         )}
 
-        {/* Verification Result */}
         {result && (
           <div className={`mt-6 border rounded-md p-4 ${
             result.success 

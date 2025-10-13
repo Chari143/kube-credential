@@ -6,18 +6,18 @@ services:
     build: ./credential-issuance # Path to the folder with the Dockerfile for the issuance service
     container_name: kube-credential-issue-service
     ports:
-      - "3010:3010"
+      - "3001:3001"
     environment:
       - DATABASE_URL=${MONGODB_URL}
-      - PORT=3010
+      - PORT=3001
     restart: always
 
   verification-service:
     build: ./credential-verification # Path to the folder with the Dockerfile for the verification service
     container_name: kube-credential-verify-service
     ports:
-      - "3011:3011" 
+      - "3002:3002" 
     environment:
       - DATABASE_URL=${MONGODB_URL}
-      - PORT=3000
+      - PORT=3002
     restart: always
